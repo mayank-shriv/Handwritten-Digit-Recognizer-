@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Handwritten Digit Recognizer</title>
+    <style>
+        body { font-family: sans-serif; text-align: center; }
+        #canvas { border: 2px solid black; background-color: black; cursor: crosshair; }
+        #result { font-size: 2em; margin-top: 20px; font-weight: bold; }
+        button { margin: 10px; font-size: 1em; padding: 10px 20px; }
+    </style>
+</head>
+<body>
+    <h1>Draw a Digit (0-9)</h1>
+    <canvas id="canvas" width="280" height="280"></canvas>
+    <div>
+        <button id="predictBtn">Predict</button>
+        <button id="clearBtn">Clear</button>
+    </div>
+    <div id="result">Prediction: ?</div>
+
+    <script>
+        const canvas = document.getElementById('canvas');
+        const ctx = canvas.getContext('2d');
+        const resultDiv = document.getElementById('result');
+        const predictBtn = document.getElementById('predictBtn');
+        const clearBtn = document.getElementById('clearBtn');
+
+        let isDrawing = false;
+        ctx.lineWidth = 20; // Make the drawing line thick
+        ctx.strokeStyle = 'white';
+        ctx.lineCap = 'round';
+
+        function startDrawing(e) {
+            isDrawing = true;
+            draw(e);
+        }
+
+        function stopDrawing() {
+            isDrawing = false;
+            ctx.beginPath();
+        }
+
+        function draw(e) {
+            if (!isDrawing) return;
+            // Get correct coordinates relative to canvas
+            const rect = canvas.getBoundingClientRect();
+            const x = e.clientX - rect.left;
+            const y = e.clientY - rect.top;
+
+            ctx.lineTo(x, y);
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.moveTo(x, y);
+        }
+        
+        function clearCanvas() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            resultDiv.innerText = 'Prediction: ?';
+        }
+
+        async function predictDigit() {
+            const imageDataURL = canvas.toDataURL('image/png');
+            
+            // Send the image data to our Flask backend
+            const response = await fetch('/predict', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ image: imageDataURL })
+            });
+
+            const data = await response.json();
+            resultDiv.innerText = `Prediction: ${data.digit}`;
+        }
+
+        // Event Listeners
+        canvas.addEventListener('mousedown', startDrawing);
+        canvas.addEventListener('mouseup', stopDrawing);
+        canvas.addEventListener('mousemove', draw);
+        canvas.addEventListener('mouseout', stopDrawing);
+        
+        predictBtn.addEventListener('click', predictDigit);
+        clearBtn.addEventListener('click', clearCanvas);
+    </script>
+</body>
+</html>
+
